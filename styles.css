@@ -170,3 +170,11 @@ dialog::backdrop{background:#0008}
 
 #login form{width:min(380px,100%)}
 #login h1{margin:0 0 4px;font-size:1.5rem}
+
+.ghead{background:var(--pri2);color:var(--pri);font-weight:700;font-size:.9rem;padding:8px 10px;margin:10px -10px 0;border-radius:8px}
+#semana{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:12px 0 0}
+#semana button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 0;font-size:.82rem;font-weight:600;min-height:54px}
+#semana button.sel{background:var(--pri);color:#fff;border-color:var(--pri)}
+#semana small{display:block;font-weight:700;color:var(--pri);min-height:1em}#semana .sel small{color:#fff}
+.aviso{background:#fff8e1;border:1px solid #f1dfa6;color:#5c4500;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:.95rem}
+.aviso b{display:block;margin:4px 0}.aviso .rojo{color:var(--out);font-weight:600}
