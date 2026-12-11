@@ -120,8 +120,6 @@ document.body.insertAdjacentHTML('beforeend',
   '<label class="f" id="pgMesW" style="margin-top:10px"><span>Mes que paga la mensualidad</span><input type="month" id="pgMes"></label>' +
   '<label class="f" id="pgBolsaW"><span>¿A qué bolsa entra?</span><select id="pgBolsa"></select></label>' +
   '<div id="pgTotal" style="font-weight:700;font-size:1.1rem;margin:10px 0 8px"></div>' +
-  '<label class="f"><span>¿Con cuánto pagaron? (para la devuelta)</span><input id="pgRec" class="big" inputmode="numeric" autocomplete="off" placeholder="$ 0"></label>' +
-  '<div id="pgVuelta" style="font-size:1.4rem;font-weight:700;min-height:1.7em;margin:-4px 0 8px"></div>' +
   '<div class="err" id="pgErr"></div>' +
   '<div class="btns"><button type="button" class="b b0" id="pgCan">Cancelar</button><button class="b b1" id="pgOk">Guardar pago</button></div></form></dialog>');
 let pgFilas = [];
@@ -130,12 +128,11 @@ const bolsaMarcada = q => { const m = activasB().find(([, b]) => (b.usos || []).
 const sugerido = (id, q) => q === 'mes' ? falta(id, hoy()) : (cfg().ent || 0);
 const fmtIn = i => { const d = i.value.replace(/\D/g, ''); i.value = d ? '$ ' + Number(d).toLocaleString('es-CO') : ''; };
 $('#pgCan').onclick = () => $('#dlgPago').close();
-$('#pgRec').addEventListener('input', () => { fmtIn($('#pgRec')); pgUI(); });
 
 function poner(f) { f.tg.textContent = (f.q === 'mes' ? 'Mensualidad' : 'Clase') + ' ⇄'; const v = sugerido(f.id, f.q); f.inp.value = v ? fmt(v) : ''; }
 function abrirPago(ids, q) {
   pgFilas = ids.map(id => ({ id, q }));
-  $('#pgMes').value = hoy().slice(0, 7); $('#pgRec').value = ''; $('#pgErr').textContent = '';
+  $('#pgMes').value = hoy().slice(0, 7); $('#pgErr').textContent = '';
   const sb = $('#pgBolsa'); llenarBolsas(sb, '', false); if (cfg().bolsa && [...sb.options].some(o => o.value === cfg().bolsa)) sb.value = cfg().bolsa;
   const L = $('#pgFilas'); L.innerHTML = '';
   pgFilas.forEach(f => {
@@ -146,7 +143,11 @@ function abrirPago(ids, q) {
     f.inp.style.cssText = 'width:100%;margin-top:6px;font-size:1.2rem;font-weight:650';
     f.tg.onclick = () => { f.q = f.q === 'mes' ? 'entrada' : 'mes'; poner(f); pgUI(); };
     f.inp.addEventListener('input', () => { fmtIn(f.inp); pgUI(); });
-    w.append(h, f.inp); L.append(w); poner(f);
+    const d = mk('div'); d.style.cssText = 'display:flex;gap:8px;align-items:center;margin-top:6px';
+    f.rec = mk('input', 'ib'); f.rec.setAttribute('inputmode', 'numeric'); f.rec.setAttribute('autocomplete', 'off'); f.rec.placeholder = 'Pagó con… (opcional)'; f.rec.style.cssText = 'flex:1;min-width:0';
+    f.vu = mk('div'); f.vu.style.cssText = 'font-weight:700;white-space:nowrap';
+    f.rec.addEventListener('input', () => { fmtIn(f.rec); pgUI(); }); d.append(f.rec, f.vu);
+    w.append(h, f.inp, d); L.append(w); poner(f);
   });
   pgUI(); $('#dlgPago').showModal();
 }
@@ -155,10 +156,12 @@ function pgUI() {
   $('#pgMesW').style.display = pgFilas.some(f => f.q === 'mes') ? '' : 'none';
   $('#pgBolsaW').style.display = pgFilas.some(f => !bolsaMarcada(f.q)) ? '' : 'none';   // solo si alguna bolsa no está asignada
   $('#pgTotal').textContent = 'Total: ' + fmt(tot);
-  const rec = num($('#pgRec').value), V = $('#pgVuelta');
-  if (!rec || !tot) V.textContent = '';
-  else if (rec >= tot) { V.textContent = rec === tot ? 'Pago justo ✓' : 'Devuelta: ' + fmt(rec - tot); V.style.color = 'var(--in)'; }
-  else { V.textContent = 'Falta: ' + fmt(tot - rec); V.style.color = 'var(--out)'; }
+  pgFilas.forEach(f => {   // devuelta de cada nadador
+    const v = num(f.inp.value), r = num(f.rec.value);
+    if (!r || !v) { f.vu.textContent = ''; return; }
+    if (r >= v) { f.vu.textContent = r === v ? 'Justo ✓' : 'Devuelta ' + fmt(r - v); f.vu.style.color = 'var(--in)'; }
+    else { f.vu.textContent = 'Falta ' + fmt(v - r); f.vu.style.color = 'var(--out)'; }
+  });
   $('#pgOk').textContent = tot ? 'Guardar pago · ' + fmt(tot) : 'Guardar pago';
 }
 $('#formPago').addEventListener('submit', e => {
@@ -182,7 +185,7 @@ $('#formPago').addEventListener('submit', e => {
 /* ---------- Caja: entregar plata a la contadora (las bolsas vuelven a 0) ---------- */
 document.body.insertAdjacentHTML('beforeend',
   '<dialog id="dlgEnt"><form class="dlg" id="formEnt"><h3>Entrega a la contadora</h3>' +
-  '<p class="mute sm" style="margin-top:0">Marca las bolsas que entregas y cuánto. Sale de cada bolsa y queda en el Historial.</p>' +
+  '<p class="mute sm" style="margin-top:0">Marca las bolsas que entregas y cuánto. Sale de cada bolsa y queda en el Historial.</p><div id="enResumen" style="font-weight:600;margin-bottom:8px"></div>' +
   '<div id="enLista"></div><div class="rowh" style="margin:10px 0 12px"><b>Total a entregar</b><b class="money" id="enTotal"></b></div>' +
   '<div class="err" id="enErr"></div>' +
   '<div class="btns"><button type="button" class="b b0" id="enCan">Cancelar</button><button class="b b1">Entregar</button></div></form></dialog>');
@@ -195,9 +198,16 @@ bEnt.onclick = () => {
   const s = saldos(), L = $('#enLista'); L.innerHTML = ''; enFilas = []; $('#enErr').textContent = '';
   const con = ordenB().filter(([id, b]) => !b.archivada && (s[id] || 0) > 0);
   if (!con.length) return toast('No hay plata en las bolsas para entregar');
+  const todos = Object.values(S.movs), lt = Math.max(0, ...todos.filter(m => m.entrega).map(m => m.ts || 0));
+  const ult = todos.find(m => m.entrega && (m.ts || 0) === lt), entro = {}; let tin = 0, tout = 0;
+  todos.filter(m => (m.ts || 0) > lt).forEach(m => {
+    if (m.tipo === 'ingreso') { tin += m.monto; entro[m.bolsa] = (entro[m.bolsa] || 0) + m.monto; }
+    else if (m.tipo === 'egreso' && !m.entrega) tout += m.monto;
+  });
+  $('#enResumen').textContent = (ult ? 'Desde la última entrega (' + fCorta(ult.fecha) + ')' : 'Hasta ahora') + ': entró ' + fmt(tin) + (tout ? ' · gastos ' + fmt(tout) : '');
   con.forEach(([id, b]) => {
     const r = mk('div', 'nrow'), ck = mk('button', 'chk selm on', '✓'); ck.type = 'button';
-    const mid = mk('div', 'mid'); mid.append(mk('div', 't', b.nombre), mk('div', 'mute sm', 'Hay ' + fmt(s[id])));
+    const mid = mk('div', 'mid'); mid.append(mk('div', 't', b.nombre), mk('div', 'mute sm', 'Hay ' + fmt(s[id]) + (entro[id] ? ' · entró ' + fmt(entro[id]) : '')));
     const inp = mk('input', 'ib'); inp.setAttribute('inputmode', 'numeric'); inp.setAttribute('autocomplete', 'off'); inp.value = fmt(s[id]); inp.style.cssText = 'width:130px;text-align:right';
     const f = { id, on: true, inp };
     ck.onclick = () => { f.on = !f.on; ck.classList.toggle('on', f.on); ck.textContent = f.on ? '✓' : ''; inp.disabled = !f.on; totalEnt(); };
@@ -293,6 +303,22 @@ const rasis = window.renderAsis;
 window.renderAsis = function () {
   rasis();
   document.querySelectorAll('#aLista .est').forEach(e => { e.onclick = null; e.style.cursor = 'default'; if (e.classList.contains('na')) e.textContent = ''; });
+};
+
+pdBox.style.display = 'none';   // los pagos del día ya se ven en Caja e Historial
+
+/* ---------- Ficha del nadador: solo los últimos pagos; el resto, en Historial ---------- */
+let filtroNad = false;
+const irA0 = irA;
+window.irA = function (t) { if (filtroNad && t !== 'hist') { filtroNad = false; $('#fTxt').value = ''; $('#fTipo').value = ''; } return irA0(t); };
+const abNad = abrirNad;
+window.abrirNad = function (id) {
+  abNad(id);
+  const f = id && $('#nadPagos .f'); if (!f) return;
+  [...f.querySelectorAll('.sm')].filter(x => x.style.paddingTop === '3px').slice(5).forEach(x => x.remove());
+  const b = mk('button', 'lnk', 'Ver todos los pagos'); b.type = 'button';
+  b.onclick = () => { $('#dlgNad').close(); filtroNad = true; filtroBolsa = ''; $('#fTipo').value = 'pagos'; $('#fDesde').value = ''; $('#fHasta').value = ''; $('#fTxt').value = S.nads[id].nombre; irA('hist'); };
+  f.append(b);
 };
 
 renderCaja(); if (tab === 'asis') renderAsis();
