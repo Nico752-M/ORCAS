@@ -178,3 +178,7 @@ dialog::backdrop{background:#0008}
 #semana small{display:block;font-weight:700;color:var(--pri);min-height:1em}#semana .sel small{color:#fff}
 .aviso{background:#fff8e1;border:1px solid #f1dfa6;color:#5c4500;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:.95rem}
 .aviso b{display:block;margin:4px 0}.aviso .rojo{color:var(--out);font-weight:600}
+
+.a-pay{background:var(--pri)}
+.acts .act{padding:16px 6px}
+#pkOk:disabled{opacity:.5}
