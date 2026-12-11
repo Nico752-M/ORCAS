@@ -5,57 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Caja del Club</title>
 <meta name="claude:search" content="Una app de caja para un club, pensada para el celular, con el dinero dividido en bolsas o sobres. Se registran entradas, salidas y traslados entre bolsas, y hay un calendario para tomar asistencia de nadadores y marcar quién pagó, de forma individual o grupal. Parecida a una libreta de caja menor con lista de asistencia.">
-<style>
-:root{--bg:#f4f6f8;--card:#fff;--ink:#16202a;--mute:#5d6b78;--line:#e1e6eb;--pri:#0a6fb8;--pri2:#e3f0fa;--in:#1a8a4a;--in2:#e2f4ea;--out:#c2382b;--out2:#fbe6e3;--mv:#7a52c7;--r:14px}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1418;--card:#182028;--ink:#e8eef3;--mute:#93a2b0;--line:#2a3541;--pri:#4aa3e6;--pri2:#16314a;--in:#45c07a;--in2:#173527;--out:#f06b5e;--out2:#3d1c19;--mv:#a98bea}}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-button,input,select{font:inherit;color:inherit}button{cursor:pointer}input,select{font-size:16px}
-.wrap{max-width:760px;margin:0 auto;padding:14px 14px 96px}.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
-h2{font-size:1.05rem;margin:20px 0 10px}.mute{color:var(--mute)}.sm{font-size:.85rem}.money{font-variant-numeric:tabular-nums;font-weight:650}
-.rowh{display:flex;justify-content:space-between;align-items:center;gap:8px}.lnk{background:none;border:0;color:var(--pri);padding:8px 0;font-weight:600}
-.ib{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 10px;min-height:42px}.view{display:none}.view.on{display:block}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f3f9fc">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
-<style>
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:4px}
-.nav button{background:none;border:0;padding:8px 2px 6px;color:var(--mute);font-size:.75rem;font-weight:600}
-.nav button i{display:block;font-style:normal;font-size:1.35rem;line-height:1.2}.nav button.on{color:var(--pri)}
-#banner{display:none;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:#fff4d6;color:#6b4e00;font-size:.88rem}
-</style>
 <nav class="nav">
-  <button data-tab="caja" class="on"><i>💰</i>Caja</button>
-  <button data-tab="asis"><i>📅</i>Asistencia</button>
+  <button data-tab="caja"><i>💰</i>Caja</button>
+  <button data-tab="asis" class="on"><i>📅</i>Asistencia</button>
   <button data-tab="nads"><i>🏊</i>Nadadores</button>
   <button data-tab="hist"><i>📋</i>Historial</button>
 </nav>
+<div id="toast"></div>
 <div class="wrap">
 <div id="banner"></div>
 
 <!-- ================= CAJA ================= -->
-<section class="view on" id="v-caja">
-<style>
-.top h1{margin:0;font-size:1.25rem}.total{font-size:2rem;margin:2px 0 0}
-.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
-.act{border:0;border-radius:var(--r);padding:14px 4px;color:#fff;font-weight:650}.act b{display:block;font-size:1.6rem;line-height:1}
-.a-in{background:var(--in)}.a-out{background:var(--out)}.a-mv{background:var(--mv)}
-.bolsas{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}@media(min-width:600px){.bolsas{grid-template-columns:repeat(3,1fr)}}
-.bolsa{text-align:left;border:1px solid var(--line);background:var(--card);border-radius:var(--r);padding:12px;border-left:6px solid var(--c,#888)}
-.bolsa .n{font-size:.88rem;color:var(--mute)}.bolsa .s{font-size:1.15rem}.neg{color:var(--out)}
-.dia{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.dia .k{font-size:.8rem;color:var(--mute)}
-table.bd{width:100%;border-collapse:collapse;margin-top:12px;font-size:.9rem}
-table.bd td,table.bd th{padding:6px 4px;border-top:1px solid var(--line);text-align:right}table.bd td:first-child,table.bd th:first-child{text-align:left}table.bd th{color:var(--mute);font-weight:500}
-</style>
+<section class="view" id="v-caja">
 <div class="top">
   <div class="rowh"><h1>Caja del Club</h1><button class="lnk" id="btnSalir" style="display:none">Salir</button></div><div class="mute sm" id="hoyTxt"></div><div class="mute sm" id="quien"></div>
   <div class="mute sm" style="margin-top:10px">Total en todas las bolsas</div><div class="total money" id="total">$ 0</div>
 </div>
 <div class="acts">
-  <button class="act a-in" data-new="ingreso"><b>+</b>Entrada</button>
-  <button class="act a-out" data-new="egreso"><b>−</b>Salida</button>
-  <button class="act a-mv" data-new="traslado"><b>⇄</b>Mover</button>
+  <button class="act a-in" data-new="ingreso"><b>+</b>Entró plata</button>
+  <button class="act a-out" data-new="egreso"><b>−</b>Salió plata</button>
+  <button class="act a-mv" data-new="traslado"><b>⇄</b>Pasar plata</button>
 </div>
 <div class="rowh"><h2>Bolsas</h2><button class="lnk" id="btnBolsas">Administrar</button></div>
 <div class="bolsas" id="bolsas"></div>
@@ -71,26 +46,7 @@ table.bd td,table.bd th{padding:6px 4px;border-top:1px solid var(--line);text-al
 </section>
 
 <!-- ================= ASISTENCIA ================= -->
-<section class="view" id="v-asis">
-<style>
-.cal{padding:10px}.calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
-.calh button{border:0;background:var(--bg);border-radius:10px;width:42px;height:38px;font-size:1.1rem}
-.grid7{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
-.dow{font-size:.72rem;color:var(--mute);padding:2px 0}
-.dd{border:0;background:none;border-radius:10px;padding:5px 0 3px;min-height:44px;display:flex;flex-direction:column;align-items:center;gap:1px}
-.dd .c{font-size:.62rem;color:var(--pri);font-weight:700;min-height:.8rem}.dd.hoy{box-shadow:inset 0 0 0 1.5px var(--pri)}
-.dd.sel{background:var(--pri);color:#fff}.dd.sel .c{color:#fff}.dd.x{visibility:hidden}
-.dsum{display:flex;gap:8px;margin:12px 0 8px;flex-wrap:wrap}.pill{border-radius:999px;padding:5px 11px;font-size:.84rem;font-weight:600;background:var(--card);border:1px solid var(--line)}
-.pill.on{background:var(--pri);color:#fff;border-color:var(--pri)}
-.nrow{display:flex;align-items:center;gap:10px;padding:10px 4px;border-top:1px solid var(--line)}.nrow:first-child{border-top:0}
-.chk{width:34px;height:34px;border-radius:10px;border:2px solid var(--line);display:grid;place-items:center;font-weight:800;color:#fff;flex:none;background:none}
-.chk.on{background:var(--in);border-color:var(--in)}.chk.selm{border-radius:50%}.chk.selm.on{background:var(--pri);border-color:var(--pri)}
-.nrow .mid{flex:1;min-width:0}.nrow .t{font-weight:600}
-.est{border:0;border-radius:999px;padding:5px 10px;font-size:.78rem;font-weight:700;white-space:nowrap}
-.est.ok{background:var(--in2);color:var(--in)}.est.no{background:var(--out2);color:var(--out)}.est.na{background:none;color:var(--mute)}
-.cobrarBar{position:fixed;left:0;right:0;bottom:62px;z-index:4;display:none;padding:10px 14px;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 18px #0002}
-.cobrarBar .in{max-width:760px;margin:0 auto;display:flex;gap:10px;align-items:center}
-</style>
+<section class="view on" id="v-asis">
 <div class="card cal">
   <div class="calh"><button id="calPrev" aria-label="Mes anterior">‹</button><b id="calMes"></b><button id="calNext" aria-label="Mes siguiente">›</button></div>
   <div class="grid7" id="calDow"></div><div class="grid7" id="calDias"></div>
@@ -125,13 +81,6 @@ table.bd td,table.bd th{padding:6px 4px;border-top:1px solid var(--line);text-al
 
 <!-- ================= HISTORIAL ================= -->
 <section class="view" id="v-hist">
-<style>
-.filt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.filt>*{min-width:0;width:100%}
-.mov{display:flex;gap:10px;align-items:center;padding:10px 2px;border-top:1px solid var(--line)}.mov:first-child{border-top:0}
-.ico{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;flex:none}
-.mov .mid{flex:1;min-width:0}.mov .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.del{background:none;border:0;color:var(--mute);font-size:1.1rem;padding:8px}
-</style>
 <div class="rowh"><h2>Historial</h2><button class="lnk" id="btnCsv">Copiar para Excel</button></div>
 <div class="filt">
   <select id="fBolsa" class="ib"></select>
@@ -144,22 +93,6 @@ table.bd td,table.bd th{padding:6px 4px;border-top:1px solid var(--line);text-al
 </div>
 
 <!-- ================= DIÁLOGOS ================= -->
-<style>
-dialog{border:0;border-radius:18px;padding:0;width:min(460px,94vw);max-height:88vh;background:var(--card);color:var(--ink)}
-@media(max-width:600px){dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0}}
-dialog::backdrop{background:#0008}.dlg{padding:18px}.dlg h3{margin:0 0 12px}
-.f{display:block;margin-bottom:12px}.f>span{display:block;font-size:.85rem;color:var(--mute);margin-bottom:4px}
-.f input,.f select{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
-.big{font-size:1.5rem!important;font-weight:650}.btns{display:flex;gap:10px;justify-content:flex-end;margin-top:6px}
-.b{border:0;border-radius:10px;padding:11px 16px;font-weight:600}.b1{background:var(--pri);color:#fff}.b0{background:var(--bg);border:1px solid var(--line)}
-.err{color:var(--out);font-size:.88rem;min-height:1.2em}
-.bl{display:flex;gap:8px;align-items:center;margin-bottom:8px}.bl input[type=text]{flex:1;min-width:0;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
-.bl input[type=color]{width:38px;height:38px;border:0;padding:0;background:none;flex:none}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.seg button{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 6px;font-weight:600;font-size:.9rem}
-.seg button.on{background:var(--pri2);border-color:var(--pri);color:var(--pri)}
-.names{font-size:.9rem;background:var(--bg);border-radius:10px;padding:8px 10px;margin-bottom:12px;max-height:110px;overflow:auto}
-.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin:6px 0 14px}.stat div{background:var(--bg);border-radius:10px;padding:8px 4px}.stat b{display:block;font-size:1.1rem}
-</style>
 
 <dialog id="dlgMov"><form class="dlg" id="formMov">
   <h3 id="movTit"></h3>
@@ -176,15 +109,15 @@ dialog::backdrop{background:#0008}.dlg{padding:18px}.dlg h3{margin:0 0 12px}
 <dialog id="dlgCobro"><form class="dlg" id="formCobro">
   <h3>Registrar pago</h3>
   <div class="names" id="cNames"></div>
-  <div class="f"><span>¿Qué está pagando?</span><div class="seg" id="cQue"><button type="button" data-v="entrada" class="on">Entrada del día</button><button type="button" data-v="mes">Mensualidad</button></div></div>
+  <div class="f"><span>¿Qué está pagando?</span><div class="seg" id="cQue"><button type="button" data-v="entrada" class="on">Clase del día</button><button type="button" data-v="mes">Mensualidad</button></div></div>
   <div class="f" id="cComoWrap"><span>¿Cómo pagaron?</span><div class="seg" id="cComo"><button type="button" data-v="individual" class="on">Cada uno aparte</button><button type="button" data-v="grupal">Un solo pago grupal</button></div></div>
   <label class="f" id="cMesWrap"><span>Mes que paga</span><input type="month" id="cMes"></label>
   <label class="f"><span>Valor por nadador</span><input id="cValor" class="big money-in" inputmode="numeric" autocomplete="off" placeholder="$ 0"></label>
   <div class="mute sm" id="cTotal" style="margin:-6px 0 12px"></div>
-  <label class="f"><span>¿A qué bolsa entra el dinero?</span><select id="cBolsa"></select></label>
-  <label class="f"><span>Fecha del pago</span><input type="date" id="cFecha"></label>
+  <details id="cMas" style="margin-bottom:12px"><summary class="mute sm" style="padding:8px 0">Más opciones (bolsa y fecha)</summary><label class="f"><span>¿A qué bolsa entra el dinero?</span><select id="cBolsa"></select></label>
+  <label class="f"><span>Fecha del pago</span><input type="date" id="cFecha"></label></details>
   <div class="err" id="cErr"></div>
-  <div class="btns"><button type="button" class="b b0" data-close>Cancelar</button><button class="b b1">Guardar pago</button></div>
+  <div class="btns"><button type="button" class="b b0" data-close>Cancelar</button><button class="b b1" id="cOk">Guardar pago</button></div>
 </form></dialog>
 
 <dialog id="dlgNad"><form class="dlg" id="formNad">
@@ -201,7 +134,7 @@ dialog::backdrop{background:#0008}.dlg{padding:18px}.dlg h3{margin:0 0 12px}
 <dialog id="dlgTarifas"><form class="dlg" id="formTarifas">
   <h3>Tarifas</h3>
   <p class="mute sm" style="margin-top:0">Se usan como valor sugerido al cobrar. Siempre se pueden cambiar en el momento.</p>
-  <label class="f"><span>Valor de la entrada (por día)</span><input id="tEnt" class="money-in" inputmode="numeric" placeholder="$ 0"></label>
+  <label class="f"><span>Valor de la clase (por día)</span><input id="tEnt" class="money-in" inputmode="numeric" placeholder="$ 0"></label>
   <label class="f"><span>Valor de la mensualidad</span><input id="tMes" class="money-in" inputmode="numeric" placeholder="$ 0"></label>
   <label class="f"><span>Bolsa donde entran los pagos</span><select id="tBolsa"></select></label>
   <div class="btns"><button type="button" class="b b0" data-close>Cancelar</button><button class="b b1">Guardar</button></div>
@@ -244,6 +177,7 @@ async function guardar(col,id,obj){S[col][id]=obj;render();
   if(db){try{await db.collection(col).doc(id).set(obj)}catch(e){aviso('No se pudo guardar: '+(e.message||e)+'. Revisa la conexión.')}}else local.save()}
 async function borrar(col,id){delete S[col][id];render();
   if(db){try{await db.collection(col).doc(id).delete()}catch(e){aviso('No se pudo borrar: '+(e.message||e))}}else local.save()}
+let toastT;function toast(msg,undo){const t=$('#toast');t.innerHTML='';const s=document.createElement('span');s.textContent=msg;t.append(s);if(undo){const b=document.createElement('button');b.textContent='Deshacer';b.onclick=()=>{undo();t.style.display='none'};t.append(b)}t.style.display='flex';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',6000)}
 function aviso(t){const b=$('#banner');b.textContent=t;b.style.display=t?'block':'none'}
 const cfg=()=>S.config.general||{};
 
@@ -265,14 +199,14 @@ function pagos(){const ent={},mes={};
 function estado(P,nid,f){if(P.mes[f.slice(0,7)]&&P.mes[f.slice(0,7)][nid])return'mes';if(P.ent[f]&&P.ent[f][nid])return'ent';return''}
 
 /* ---------- pestañas ---------- */
-let tab='caja';
+let tab='asis';
 function irA(t){tab=t;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));if(t!=='asis')salirCobro();render();scrollTo(0,0)}
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>irA(b.dataset.tab));
 
 function render(){
   renderCaja();if(tab==='asis')renderAsis();if(tab==='nads')renderNads();if(tab==='hist')renderHist();
-  const dl=$('#dlConc');dl.innerHTML='';[...new Set(movsOrden().map(([,m])=>m.concepto).filter(c=>c&&!/^(Entrada|Mensualidad) /.test(c)))].slice(0,50).forEach(c=>{const o=document.createElement('option');o.value=c;dl.append(o)});
+  const dl=$('#dlConc');dl.innerHTML='';[...new Set(movsOrden().map(([,m])=>m.concepto).filter(c=>c&&!/^(Entrada|Clase|Mensualidad) /.test(c)))].slice(0,50).forEach(c=>{const o=document.createElement('option');o.value=c;dl.append(o)});
   const dg=$('#dlGrupos');dg.innerHTML='';grupos().forEach(g=>{const o=document.createElement('option');o.value=g;dg.append(o)});
 }
 const grupos=()=>[...new Set(Object.values(S.nads).map(n=>n.grupo).filter(Boolean))].sort();
@@ -352,7 +286,7 @@ seg('cQue',v=>{cQue=v;cobroUI(true)});seg('cComo',v=>{cComo=v;cobroUI()});
 function cobroUI(cambioTarifa){
   $('#cMesWrap').style.display=cQue==='mes'?'':'none';$('#cComoWrap').style.display=cobroIds.length>1?'':'none';
   if(cambioTarifa){const t=cQue==='mes'?cfg().mes:cfg().ent;$('#cValor').value=t?fmt(t):''}
-  const v=num($('#cValor').value),n=cobroIds.length;
+  const v=num($('#cValor').value),n=cobroIds.length;$('#cOk').textContent=v?'Cobrar '+fmt(v*n):'Guardar pago';
   $('#cTotal').textContent=n>1?'Total: '+fmt(v*n)+(cComo==='grupal'?' en un solo movimiento':' en '+n+' movimientos separados'):'';
 }
 function abrirCobro(ids){
@@ -360,19 +294,19 @@ function abrirCobro(ids){
   cobroIds=ids;cQue='entrada';cComo=ids.length>1?'grupal':'individual';setSeg('cQue',cQue);setSeg('cComo',cComo);
   $('#cNames').textContent=ids.map(nomN).join(', ');$('#cMes').value=diaA.slice(0,7);$('#cFecha').value=hoy();$('#cErr').textContent='';
   const sB=$('#cBolsa');sB.innerHTML='';activasB().forEach(([id,b])=>sB.add(new Option(b.nombre,id)));if(cfg().bolsa&&S.bolsas[cfg().bolsa])sB.value=cfg().bolsa;
-  cobroUI(true);$('#dlgCobro').showModal();
+  $('#cMas').open=!(cfg().bolsa&&S.bolsas[cfg().bolsa]);cobroUI(true);$('#dlgCobro').showModal();
 }
 $('#cValor').addEventListener('input',()=>cobroUI());
 $('#formCobro').addEventListener('submit',e=>{e.preventDefault();
-  const v=num($('#cValor').value);if(!v)return $('#cErr').textContent='Escribe el valor.';
+  const v=num($('#cValor').value);if(!v)return $('#cErr').textContent='Escribe el valor.';const ids=[],nid=()=>{const i=uid();ids.push(i);return i};
   const base={tipo:'ingreso',bolsa:$('#cBolsa').value,fecha:$('#cFecha').value||hoy(),pago:cQue,ts:Date.now()};
   if(cQue==='mes'){if(!$('#cMes').value)return $('#cErr').textContent='Elige el mes.';base.mes=$('#cMes').value}else base.diaClase=diaA;
-  const qué=cQue==='mes'?'Mensualidad '+mesTxt(base.mes):'Entrada '+fCorta(diaA);
-  if(cComo==='grupal'&&cobroIds.length>1){guardar('movs',uid(),{...base,monto:v*cobroIds.length,modo:'grupal',nadadores:cobroIds,concepto:qué+' · pago grupal ('+cobroIds.length+'): '+cobroIds.map(nomN).join(', ')})}
-  else cobroIds.forEach((id,i)=>guardar('movs',uid(),{...base,ts:base.ts+i,monto:v,modo:'individual',nadadores:[id],concepto:qué+' · '+nomN(id)}));
+  const qué=cQue==='mes'?'Mensualidad '+mesTxt(base.mes):'Clase '+fCorta(diaA);
+  if(cComo==='grupal'&&cobroIds.length>1){guardar('movs',nid(),{...base,monto:v*cobroIds.length,modo:'grupal',nadadores:cobroIds,concepto:qué+' · pago grupal ('+cobroIds.length+'): '+cobroIds.map(nomN).join(', ')})}
+  else cobroIds.forEach((id,i)=>guardar('movs',nid(),{...base,ts:base.ts+i,monto:v,modo:'individual',nadadores:[id],concepto:qué+' · '+nomN(id)}));
   // quien paga la entrada de un día, vino ese día
   if(cQue==='entrada'){const p={...presentes(diaA)};let c=false;cobroIds.forEach(id=>{if(!p[id]){p[id]=true;c=true}});if(c)guardar('asis',diaA,{p})}
-  $('#dlgCobro').close();salirCobro();
+  $('#dlgCobro').close();salirCobro();toast('✓ Pago guardado',()=>ids.forEach(i=>borrar('movs',i)));
 });
 
 $('#btnTarifas').onclick=()=>{const c=cfg();$('#tEnt').value=c.ent?fmt(c.ent):'';$('#tMes').value=c.mes?fmt(c.mes):'';
@@ -411,7 +345,7 @@ function abrirNad(id){nadId=id;const n=id?S.nads[id]:{};$('#nadTit').textContent
     const h=document.createElement('div');h.className='f';const sp=document.createElement('span');sp.textContent='Últimos pagos';h.append(sp);
     if(!pm.length){const x=document.createElement('div');x.className='mute sm';x.textContent='Sin pagos registrados.';h.append(x)}
     pm.forEach(([,m])=>{const x=document.createElement('div');x.className='sm';x.style.padding='3px 0';
-      x.textContent=fCorta(m.fecha)+' · '+(m.pago==='mes'?'Mensualidad '+mesTxt(m.mes):'Entrada '+fCorta(m.diaClase||m.fecha))+(m.modo==='grupal'?' (grupal)':'')+' · '+fmt(m.modo==='grupal'?m.monto/m.nadadores.length:m.monto);h.append(x)});
+      x.textContent=fCorta(m.fecha)+' · '+(m.pago==='mes'?'Mensualidad '+mesTxt(m.mes):'Clase '+fCorta(m.diaClase||m.fecha))+(m.modo==='grupal'?' (grupal)':'')+' · '+fmt(m.modo==='grupal'?m.monto/m.nadadores.length:m.monto);h.append(x)});
     const sinPagar=fechas.filter(f=>!estado(P,id,f)).sort().reverse().slice(0,6);
     if(sinPagar.length){const x=document.createElement('div');x.className='sm';x.style.cssText='color:var(--out);margin-top:6px';x.textContent='Vino sin pagar: '+sinPagar.map(fCorta).join(', ');h.append(x)}
     pg.append(h)}
@@ -469,7 +403,7 @@ $('#formMov').addEventListener('submit',e=>{e.preventDefault();
   if(!monto)return $('#mErr').textContent='Escribe el monto.';if(tipoMov==='traslado'&&bolsa===dest)return $('#mErr').textContent='Elige dos bolsas distintas.';
   const s=saldos();if(tipoMov!=='ingreso'&&(s[bolsa]||0)<monto&&$('#mErr').dataset.warn!=='1'){$('#mErr').dataset.warn='1';return $('#mErr').textContent='Ojo: la bolsa solo tiene '+fmt(s[bolsa]||0)+'. Toca Guardar otra vez si igual quieres registrarlo.'}
   const m={tipo:tipoMov,bolsa,monto,concepto:$('#mConc').value.trim(),fecha:$('#mFecha').value||hoy(),ts:Date.now()};if(tipoMov==='traslado')m.destino=dest;
-  guardar('movs',uid(),m);$('#dlgMov').close()});
+  const mi=uid();guardar('movs',mi,m);$('#dlgMov').close();toast('✓ Guardado',()=>borrar('movs',mi))});
 
 function abrirBolsas(){$('#bErr').textContent='';pintarBolsasDlg();if(!$('#dlgBolsas').open)$('#dlgBolsas').showModal()}
 $('#btnBolsas').onclick=abrirBolsas;
@@ -494,55 +428,43 @@ window.iniciarLocal=msg=>{clearTimeout(cargaTimer);modo='local';db=null;local.lo
 // Modo real: recibe el adaptador de Firestore y escucha las 5 colecciones en tiempo real
 window.iniciarDB=(cap,email)=>{
   clearTimeout(cargaTimer);desuscribir.forEach(f=>f());desuscribir=[];
-  $('#quien').textContent=email||'';$('#btnSalir').style.display='';
+  $('#quien').textContent='';
   const vistos=new Set();
-  const err=e=>aviso('No tienes permiso para ver estos datos ('+(e&&e.code||e)+'). Pide que agreguen tu correo a la lista de permitidos.');
+  const err=e=>aviso('No se pudieron cargar los datos. Revisa la conexión a internet y recarga.');
   COLS.forEach(col=>desuscribir.push(cap.collection(col).onSnapshot(snap=>{const o={};snap.docs.forEach(d=>o[d.id]={...d.data()});S[col]=o;
     if(!vistos.has(col)){vistos.add(col);if(vistos.size===COLS.length){modo='online';db=cap;aviso('')}}
     if(modo==='online')render()},err)));
 };
 </script>
 
-<!-- ================= INICIO DE SESIÓN ================= -->
-<style>
-#login{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;align-items:center;justify-content:center;padding:20px}
-#login form{width:min(380px,100%)}#login h1{margin:0 0 4px;font-size:1.5rem}
-</style>
+<!-- ================= CONTRASEÑA ================= -->
 <div id="login"><form class="card" id="formLogin">
-  <h1>Caja del Club</h1><p class="mute sm" style="margin-top:0">Entra con tu correo y contraseña.</p>
-  <label class="f"><span>Correo</span><input type="email" id="lEmail" autocomplete="username" required></label>
+  <h1>Caja del Club</h1><p class="mute sm" style="margin-top:0">Escribe la contraseña.</p>
   <label class="f"><span>Contraseña</span><input type="password" id="lPass" autocomplete="current-password" required></label>
+  <label class="mute sm" style="display:block;margin-bottom:12px"><input type="checkbox" id="lVer"> Ver contraseña</label>
   <div class="err" id="lErr"></div>
   <button class="b b1" style="width:100%">Entrar</button>
 </form></div>
 
-<script type="module">
-import {FIREBASE_CONFIG} from './firebase-config.js';
-const V='10.12.2', B='https://www.gstatic.com/firebasejs/'+V+'/';
-const $=s=>document.querySelector(s);
-if(!FIREBASE_CONFIG||!FIREBASE_CONFIG.apiKey||FIREBASE_CONFIG.apiKey.startsWith('PEGA')){
-  window.iniciarLocal('Modo de prueba: Firebase no está configurado, así que los datos se guardan solo en este dispositivo. Llena firebase-config.js.');
-}else{
-  const {initializeApp}=await import(B+'firebase-app.js');
-  const {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,setDoc,deleteDoc,onSnapshot}=await import(B+'firebase-firestore.js');
-  const {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut}=await import(B+'firebase-auth.js');
-  const app=initializeApp(FIREBASE_CONFIG);
-  // caché local: la app sigue funcionando sin señal y sincroniza al volver
-  const fs=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
-  const auth=getAuth(app);
-  // adaptador con la misma forma que usa la app: db.collection(c).doc(id).set/delete y .onSnapshot
-  const api={collection:c=>({
-    doc:id=>({set:o=>setDoc(doc(fs,c,id),o),delete:()=>deleteDoc(doc(fs,c,id))}),
-    onSnapshot:(ok,err)=>onSnapshot(collection(fs,c),ok,err)})};
-  onAuthStateChanged(auth,u=>{
-    if(u){$('#login').style.display='none';window.iniciarDB(api,u.email)}
-    else{$('#login').style.display='flex'}
-  });
-  $('#formLogin').addEventListener('submit',async e=>{e.preventDefault();$('#lErr').textContent='';
-    try{await signInWithEmailAndPassword(auth,$('#lEmail').value.trim(),$('#lPass').value)}
-    catch(er){$('#lErr').textContent=/invalid|wrong|not-found/.test(er.code)?'Correo o contraseña incorrectos.':er.code==='auth/too-many-requests'?'Demasiados intentos. Espera unos minutos.':'No se pudo entrar ('+er.code+').'}});
-  $('#btnSalir').onclick=async()=>{await signOut(auth);location.reload()};
-}
+<script>
+// Conexión con la API (Vercel + Neon). Tiene la misma forma que usaba la app con Firebase.
+const api={_p:null,
+  cargar(){return this._p||(this._p=fetch('/api/data').then(r=>{if(r.status===401){const e=new Error('401');e.code=401;throw e}if(!r.ok)throw new Error('Error '+r.status);return r.json()}))},
+  collection:c=>({
+    doc:id=>({set:o=>pedir({col:c,id,data:o}),delete:()=>pedir({col:c,id,data:null})}),
+    onSnapshot:(ok,err)=>{api.cargar().then(all=>ok({docs:Object.entries(all[c]||{}).map(([id,d])=>({id,data:()=>d}))})).catch(e=>{if(e.code===401)mostrarLogin();else err(e)});return()=>{}}})};
+async function pedir(b){const r=await fetch('/api/data',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+  if(r.status===401){mostrarLogin();throw new Error('Hay que volver a entrar')}if(!r.ok)throw new Error('Error '+r.status)}
+function mostrarLogin(){$('#login').style.display='flex'}
+$('#formLogin').addEventListener('submit',async e=>{e.preventDefault();$('#lErr').textContent='';
+  try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({clave:$('#lPass').value})});
+    if(r.status===401)return $('#lErr').textContent='Contraseña incorrecta.';if(!r.ok)throw 0;
+    $('#lPass').value='';$('#login').style.display='none';api._p=null;window.iniciarDB(api,'')}
+  catch(er){$('#lErr').textContent='No se pudo entrar. Revisa la conexión.'}});
+$('#lVer').onchange=e=>{$('#lPass').type=e.target.checked?'text':'password'};
+// al volver a abrir la app, trae lo último
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&modo==='online'){api._p=null;window.iniciarDB(api,'')}});
+window.iniciarDB(api,'');
 </script>
 </body>
 </html>
