@@ -299,7 +299,7 @@ const pistaBolsas = document.querySelector('#dlgBolsas p.mute.sm'); if (pistaBol
 // en cada bolsa de Caja se ve en pequeño qué dinero recibe
 const rcaja = renderCaja;
 window.renderCaja = function () {
-  rcaja();
+  rcaja(); pintarCuadre();
   const lista = activasB();
   document.querySelectorAll('#bolsas .bolsa').forEach((el, i) => {
     const par = lista[i]; if (!par) return;
@@ -389,11 +389,137 @@ window.renderHist = function () {
   const ids = filtrados().slice(0, limite).map(([id]) => id), filas = document.querySelectorAll('#lista .mov');
   filas.forEach((r, i) => {
     const id = ids[i]; if (!id) return;
-    r.style.cursor = 'pointer'; r.onclick = () => abrirEdit(id);
+    r.style.cursor = 'pointer'; r.onclick = () => abrirDet(id);
     const d = r.querySelector('.del'); if (d) d.onclick = ev => { ev.stopPropagation(); borrarMov(id); };
   });
 };
-$('#lista').closest('.card').after(Object.assign(mk('div', 'mute sm', 'Toca un movimiento para corregirlo.'), { style: 'margin-top:8px' }));
+$('#lista').closest('.card').after(Object.assign(mk('div', 'mute sm', 'Toca un movimiento para ver el detalle.'), { style: 'margin-top:8px' }));
+
+/* ---------- Caja: cuadre desde la última entrega ---------- */
+const cuadreBox = mk('div'); $('#diaSel').closest('.rowh').before(cuadreBox);
+function pintarCuadre() {
+  cuadreBox.innerHTML = ''; const todos = Object.values(S.movs); if (!todos.length) return;
+  const lt = Math.max(0, ...todos.filter(m => m.entrega).map(m => m.ts || 0));
+  const ult = lt ? todos.find(m => m.entrega && (m.ts || 0) === lt) : null;
+  let base = 0, ent = 0, sal = 0;
+  todos.forEach(m => {
+    const v = m.tipo === 'ingreso' ? m.monto : m.tipo === 'egreso' ? -m.monto : 0;
+    if ((m.ts || 0) <= lt) base += v; else if (m.tipo === 'ingreso') ent += m.monto; else if (m.tipo === 'egreso') sal += m.monto;
+  });
+  const real = Object.values(saldos()).reduce((a, b) => a + b, 0);
+  const h = mk('div', 'rowh'); h.append(mk('h2', '', ult ? 'Desde la última entrega' : 'Cuadre de la caja'), mk('span', 'mute sm', ult ? fCorta(ult.fecha) : ''));
+  const c = mk('div', 'card'), t = mk('table', 'bd'); t.style.marginTop = '0';
+  const fila = (a, b, col, neg) => { const r = t.insertRow(), x = (r.insertCell().textContent = a, r.insertCell()); x.textContent = b; if (col) x.style.color = col; if (neg) r.style.fontWeight = '700'; };
+  fila(ult ? 'Quedó al entregar' : 'Al empezar', fmt(base)); fila('+ Entró', fmt(ent), 'var(--in)'); fila('− Salió', fmt(sal), 'var(--out)'); fila('= Hay ahora', fmt(real), '', true);
+  c.append(t); const ok = base + ent - sal === real;
+  const v = mk('div', 'sm', ok ? 'Cuadra ✓' : 'No cuadra: revisa el Historial'); v.style.cssText = 'margin-top:8px;font-weight:700;color:var(' + (ok ? '--in' : '--out') + ')'; c.append(v);
+  cuadreBox.append(h, c);
+}
+
+/* ---------- Historial: tarjeta con el detalle de un movimiento ---------- */
+const labelTipo = m => m.tipo === 'ingreso' ? (m.pago === 'mes' ? 'Mensualidad' : m.pago ? 'Clase' : m.ajuste ? 'Ajuste' : 'Entrada')
+  : m.tipo === 'egreso' ? (m.entrega ? 'Entrega contadora' : m.ajuste ? 'Ajuste' : 'Salida') : 'Traslado';
+const TITULO = { Mensualidad: 'Pago de mensualidad', Clase: 'Pago de clase', Traslado: 'Pasó entre bolsas', 'Entrega contadora': 'Entrega a la contadora' };
+document.body.insertAdjacentHTML('beforeend',
+  '<dialog id="dlgDet"><div class="dlg"><div class="mute sm" id="dtTipo"></div><div class="money" id="dtMonto" style="font-size:1.8rem;margin:2px 0 10px"></div><div id="dtLista"></div>' +
+  '<div class="btns" style="margin-top:14px"><button type="button" class="b b0" id="dtBor" style="margin-right:auto;color:var(--out)">Borrar</button>' +
+  '<button type="button" class="b b0" id="dtEd">Corregir</button><button type="button" class="b b1" id="dtOk">Cerrar</button></div></div></dialog>');
+let dtId = null;
+$('#dtOk').onclick = () => $('#dlgDet').close();
+$('#dtBor').onclick = () => { $('#dlgDet').close(); borrarMov(dtId); };
+$('#dtEd').onclick = () => { $('#dlgDet').close(); abrirEdit(dtId); };
+function abrirDet(id) {
+  const m = S.movs[id]; if (!m) return; dtId = id;
+  const lt = labelTipo(m); $('#dtTipo').textContent = TITULO[lt] || lt;
+  const col = m.tipo === 'ingreso' ? 'var(--in)' : m.tipo === 'egreso' ? 'var(--out)' : 'var(--mv)';
+  $('#dtMonto').textContent = (m.tipo === 'ingreso' ? '+' : m.tipo === 'egreso' ? '−' : '') + fmt(m.monto); $('#dtMonto').style.color = col;
+  const R = [];
+  R.push(m.tipo === 'traslado' ? ['Bolsas', nomB(m.bolsa) + ' → ' + nomB(m.destino)] : ['Bolsa', nomB(m.bolsa)]);
+  if (m.nadadores && m.nadadores.length) R.push([m.nadadores.length > 1 ? 'Nadadores' : 'Nadador', m.nadadores.map(nomN).join(', ')]);
+  if (m.pago === 'mes') R.push(['Paga', 'Mensualidad de ' + mesTxt(m.mes)]); else if (m.pago) R.push(['Paga', 'Clase del ' + fCorta(m.diaClase || m.fecha)]);
+  if (m.modo === 'grupal' && m.nadadores) R.push(['Pago grupal', m.nadadores.length + ' nadadores · ' + fmt(m.monto / m.nadadores.length) + ' c/u']);
+  if (m.cat) R.push(['Tipo de dinero', nomCat(m.cat)]);
+  if (m.concepto && !m.pago) R.push(['Descripción', m.concepto]);
+  R.push(['Fecha', cap1(fLarga(m.fecha))]);
+  if (m.ts) R.push(['Registrado', new Date(m.ts).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })]);
+  const L = $('#dtLista'); L.innerHTML = '';
+  R.forEach(([k, v]) => { const r = mk('div'); r.style.cssText = 'display:grid;grid-template-columns:105px 1fr;gap:8px;padding:7px 0;border-top:1px solid var(--line)'; r.append(mk('span', 'mute sm', k), mk('span', '', v)); L.append(r); });
+  $('#dlgDet').showModal();
+}
+
+/* ---------- Historial: descargar Excel con los filtros elegidos ---------- */
+const cargarExcelJS = () => window.ExcelJS ? Promise.resolve() : new Promise((ok, no) => {
+  const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'; s.onload = ok; s.onerror = no; document.head.append(s);
+});
+function datosExcel() {
+  return filtrados().slice().reverse().map(([, m]) => ({
+    m, fecha: new Date(m.fecha + 'T12:00'), tipo: labelTipo(m), concepto: m.concepto || '',
+    bolsa: m.tipo === 'traslado' ? nomB(m.bolsa) + ' → ' + nomB(m.destino) : nomB(m.bolsa),
+    ent: m.tipo === 'ingreso' ? m.monto : null, sal: m.tipo === 'egreso' ? m.monto : null, mov: m.tipo === 'traslado' ? m.monto : null
+  }));
+}
+function resumenExcel(L) {
+  const r = {}, g = id => r[id] = r[id] || { ent: 0, sal: 0, entr: 0, pas: 0 }, sd = saldos();
+  L.forEach(({ m }) => {
+    if (m.tipo === 'ingreso') g(m.bolsa).ent += m.monto;
+    else if (m.tipo === 'egreso') { if (m.entrega) g(m.bolsa).entr += m.monto; else g(m.bolsa).sal += m.monto; }
+    else { g(m.bolsa).pas -= m.monto; g(m.destino).pas += m.monto; }
+  });
+  return ordenB().filter(([id, b]) => !b.archivada || r[id]).map(([id, b]) => { const x = r[id] || { ent: 0, sal: 0, entr: 0, pas: 0 }; return [b.nombre, x.ent, x.sal, x.entr, x.pas, sd[id] || 0]; });
+}
+async function construirXlsx(EJ, L, res, filtros) {
+  const MON = '"$"#,##0;[Red]-"$"#,##0', wb = new EJ.Workbook(); wb.creator = 'Caja del Club'; wb.created = new Date();
+  const cab = row => row.eachCell(c => { c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF177BB5' } }; c.alignment = { vertical: 'middle', horizontal: 'center' }; });
+  const tot = row => row.eachCell({ includeEmpty: true }, c => { c.font = { bold: true }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2F2FB' } }; c.border = { top: { style: 'thin' } }; });
+  const ws = wb.addWorksheet('Movimientos', { views: [{ state: 'frozen', ySplit: 1 }] });
+  ws.columns = [{ header: 'Fecha', width: 13 }, { header: 'Tipo', width: 18 }, { header: 'Bolsa', width: 26 }, { header: 'Concepto', width: 52 }, { header: 'Entró', width: 15 }, { header: 'Salió', width: 15 }, { header: 'Pasó entre bolsas', width: 19 }];
+  cab(ws.getRow(1)); ws.getRow(1).height = 22;
+  let se = 0, ss = 0;
+  L.forEach(x => {
+    const r = ws.addRow([x.fecha, x.tipo, x.bolsa, x.concepto, x.ent, x.sal, x.mov]);
+    r.getCell(1).numFmt = 'dd/mm/yyyy'; r.getCell(1).alignment = { horizontal: 'center' }; [5, 6, 7].forEach(i => r.getCell(i).numFmt = MON);
+    se += x.ent || 0; ss += x.sal || 0;
+  });
+  const n = L.length + 1;
+  const t = ws.addRow(['', '', '', 'TOTAL', { formula: 'SUM(E2:E' + n + ')', result: se }, { formula: 'SUM(F2:F' + n + ')', result: ss }, null]);
+  [5, 6].forEach(i => t.getCell(i).numFmt = MON); tot(t);
+  ws.autoFilter = { from: 'A1', to: 'G' + n };
+  const w2 = wb.addWorksheet('Resumen por bolsa', { views: [{ state: 'frozen', ySplit: 1 }] });
+  w2.columns = [{ header: 'Bolsa', width: 26 }, { header: 'Entró', width: 16 }, { header: 'Salió', width: 16 }, { header: 'Entregado a la contadora', width: 24 }, { header: 'Pasó entre bolsas (±)', width: 22 }, { header: 'Saldo actual', width: 16 }];
+  cab(w2.getRow(1)); w2.getRow(1).height = 22;
+  res.forEach(a => { const r = w2.addRow(a); for (let i = 2; i <= 6; i++) r.getCell(i).numFmt = MON; });
+  const m2 = res.length + 1, sum = i => res.reduce((s, a) => s + a[i], 0);
+  const t2 = w2.addRow(['TOTAL', ...[1, 2, 3, 4, 5].map((i) => ({ formula: 'SUM(' + 'BCDEF'[i - 1] + '2:' + 'BCDEF'[i - 1] + m2 + ')', result: sum(i) }))]);
+  for (let i = 2; i <= 6; i++) t2.getCell(i).numFmt = MON; tot(t2);
+  w2.addRow([]); w2.addRow(['Filtros usados:']).font = { bold: true };
+  filtros.forEach(([k, v]) => w2.addRow([k, v]));
+  w2.addRow(['Generado', new Date().toLocaleString('es-CO')]);
+  return wb.xlsx.writeBuffer();
+}
+function bajar(blob, nombre) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+async function descargarExcel() {
+  const btn = $('#btnCsv'), L = datosExcel();
+  if (!L.length) return toast('No hay movimientos con esos filtros');
+  const sel = i => { const o = $(i).selectedOptions[0]; return o ? o.textContent : ''; };
+  const filtros = [['Bolsa', sel('#fBolsa')], ['Tipo', sel('#fTipo')], ['Desde', $('#fDesde').value ? fCorta($('#fDesde').value) : '—'], ['Hasta', $('#fHasta').value ? fCorta($('#fHasta').value) : '—'], ['Texto', $('#fTxt').value || '—']];
+  btn.textContent = 'Preparando…'; const nombre = 'Caja_del_Club_' + hoy();
+  try {
+    await cargarExcelJS();
+    const buf = await construirXlsx(window.ExcelJS, L, resumenExcel(L), filtros);
+    bajar(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), nombre + '.xlsx');
+    toast('✓ Excel descargado');
+  } catch (e) {   // sin internet para cargar la librería: baja un CSV que Excel también abre
+    const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"', fd = d => d.toLocaleDateString('es-CO');
+    const rows = [['Fecha', 'Tipo', 'Bolsa', 'Concepto', 'Entró', 'Salió', 'Pasó entre bolsas'], ...L.map(x => [fd(x.fecha), x.tipo, x.bolsa, x.concepto, x.ent, x.sal, x.mov])];
+    bajar(new Blob(['\ufeff' + rows.map(r => r.map(q).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }), nombre + '.csv');
+    toast('No se pudo crear el Excel; se descargó en formato CSV (también abre en Excel)');
+  }
+  btn.textContent = 'Descargar Excel';
+}
+$('#btnCsv').textContent = 'Descargar Excel'; $('#btnCsv').onclick = descargarExcel;
 
 pdBox.style.display = 'none';   // los pagos del día ya se ven en Caja e Historial
 
